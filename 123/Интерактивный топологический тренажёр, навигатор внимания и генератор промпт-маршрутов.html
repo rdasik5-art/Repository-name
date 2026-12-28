@@ -1,0 +1,938 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ОКО — Интерактивный Кристалл и Навигатор Внимания (24×3)</title>
+<style>
+  :root {
+    --bg: #0b0e14;
+    --panel: #131822;
+    --panel-alt: #1a2130;
+    --border: #283247;
+    --text: #e6edf3;
+    --muted: #8b949e;
+    --accent: #38bdf8;
+    --accent-glow: rgba(56, 189, 248, 0.25);
+    --gold: #f59e0b;
+    --gold-glow: rgba(245, 158, 11, 0.25);
+    --purple: #a855f7;
+    --emerald: #10b981;
+    --rose: #f43f5e;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background-color: var(--bg);
+    color: var(--text);
+    line-height: 1.55;
+    padding: 20px;
+  }
+
+  .container {
+    max-width: 1280px;
+    margin: 0 auto;
+  }
+
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    padding-bottom: 16px;
+    margin-bottom: 20px;
+    border-bottom: 1px solid var(--border);
+    gap: 12px;
+  }
+
+  header h1 {
+    font-size: 1.35rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    color: #fff;
+  }
+
+  header p {
+    font-size: 0.88rem;
+    color: var(--muted);
+  }
+
+  .mode-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .tab-btn {
+    background: var(--panel);
+    color: var(--muted);
+    border: 1px solid var(--border);
+    padding: 8px 14px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 0.88rem;
+    font-weight: 600;
+    transition: all 0.2s ease;
+  }
+
+  .tab-btn:hover {
+    color: var(--text);
+    border-color: var(--accent);
+  }
+
+  .tab-btn.active {
+    background: var(--accent);
+    color: #06101c;
+    border-color: var(--accent);
+    box-shadow: 0 0 14px var(--accent-glow);
+  }
+
+  .grid-layout {
+    display: grid;
+    grid-template-columns: 440px 1fr;
+    gap: 20px;
+    align-items: start;
+  }
+
+  @media (max-width: 980px) {
+    .grid-layout {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 18px;
+  }
+
+  .card-title {
+    font-size: 0.95rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--muted);
+    margin-bottom: 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  /* SVG Eye / Ring Map */
+  .wheel-wrapper {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  svg#okoWheel {
+    width: 100%;
+    max-width: 400px;
+    height: auto;
+    user-select: none;
+  }
+
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    justify-content: center;
+    margin-top: 12px;
+    font-size: 0.78rem;
+    color: var(--muted);
+  }
+
+  .legend span {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    display: inline-block;
+  }
+
+  /* Active Trit Header */
+  .trit-hero {
+    background: linear-gradient(135deg, var(--panel-alt), #151d2e);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+    margin-bottom: 16px;
+  }
+
+  .trit-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 8px;
+    font-size: 0.8rem;
+  }
+
+  .badge {
+    padding: 3px 8px;
+    border-radius: 6px;
+    font-weight: 600;
+    background: rgba(255,255,255,0.06);
+    color: var(--text);
+  }
+
+  .badge.accent { background: var(--accent-glow); color: var(--accent); }
+  .badge.gold { background: var(--gold-glow); color: var(--gold); }
+  .badge.purple { background: rgba(168,85,247,0.2); color: #d8b4fe; }
+  .badge.rose { background: rgba(244,63,94,0.2); color: #fda4af; }
+
+  .trit-formula {
+    font-size: 1.35rem;
+    font-weight: 700;
+    color: #fff;
+    margin: 6px 0;
+  }
+
+  .trit-formula span.pos1 { color: var(--accent); }
+  .trit-formula span.pos2 { color: var(--gold); font-style: italic; }
+  .trit-formula span.pos3 { color: var(--emerald); }
+
+  .nav-controls {
+    display: flex;
+    gap: 8px;
+    margin-top: 12px;
+    flex-wrap: wrap;
+  }
+
+  .btn {
+    background: var(--panel-alt);
+    color: var(--text);
+    border: 1px solid var(--border);
+    padding: 7px 12px;
+    border-radius: 7px;
+    cursor: pointer;
+    font-size: 0.85rem;
+    font-weight: 500;
+    transition: 0.15s;
+  }
+
+  .btn:hover {
+    border-color: var(--accent);
+    background: #212b3f;
+  }
+
+  .btn.primary {
+    background: rgba(56, 189, 248, 0.15);
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  /* Dynamic Mode Panels */
+  .mode-panel {
+    display: none;
+  }
+  .mode-panel.active {
+    display: block;
+  }
+
+  .info-block {
+    background: var(--panel-alt);
+    border-left: 3px solid var(--accent);
+    border-radius: 6px;
+    padding: 12px 14px;
+    margin-bottom: 12px;
+  }
+
+  .info-block.gold { border-left-color: var(--gold); }
+  .info-block.purple { border-left-color: var(--purple); }
+  .info-block.emerald { border-left-color: var(--emerald); }
+  .info-block.rose { border-left-color: var(--rose); }
+
+  .info-block h4 {
+    font-size: 0.85rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    margin-bottom: 4px;
+  }
+
+  .info-block p, .info-block li {
+    font-size: 0.94rem;
+    color: var(--text);
+  }
+
+  .step-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 6px;
+  }
+
+  .step-list li {
+    background: rgba(0,0,0,0.22);
+    padding: 8px 12px;
+    border-radius: 6px;
+    border: 1px solid rgba(255,255,255,0.05);
+    cursor: pointer;
+    transition: 0.15s;
+  }
+
+  .step-list li:hover {
+    border-color: var(--accent);
+  }
+
+  /* Matrix Table below */
+  .matrix-section {
+    margin-top: 20px;
+  }
+
+  .matrix-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 8px;
+  }
+
+  .matrix-row {
+    background: var(--panel-alt);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 12px;
+    cursor: pointer;
+    font-size: 0.86rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    transition: 0.15s;
+  }
+
+  .matrix-row:hover {
+    border-color: var(--accent);
+  }
+
+  .matrix-row.selected {
+    border-color: var(--accent);
+    background: rgba(56, 189, 248, 0.14);
+  }
+
+  .matrix-row.mirror {
+    border-color: var(--gold);
+    background: rgba(245, 158, 11, 0.12);
+  }
+
+  .matrix-row.lightning-pair {
+    border-color: var(--purple);
+    background: rgba(168, 85, 247, 0.14);
+  }
+
+  .matrix-row.same-root {
+    box-shadow: inset 0 0 0 1px var(--emerald);
+  }
+
+  .row-code {
+    font-family: monospace;
+    color: var(--muted);
+    margin-right: 8px;
+    font-weight: 700;
+  }
+
+  .prompt-box {
+    background: #080b10;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px;
+    font-family: monospace;
+    font-size: 0.83rem;
+    color: #cbd5e1;
+    white-space: pre-wrap;
+    margin-top: 8px;
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <div>
+      <h1>ОРИЕНТИРОВОЧНЫЙ КРИСТАЛЛ ОПЕРАТОРА (ОКО 24×3)</h1>
+      <p>Интерактивный топологический тренажёр, навигатор внимания и генератор промпт-маршрутов</p>
+    </div>
+    <div class="mode-tabs">
+      <button class="tab-btn active" data-mode="navigator">1. ОКО-Навигатор (+12)</button>
+      <button class="tab-btn" data-mode="rabbit">2. ОКО-Кролик (Инверсия)</button>
+      <button class="tab-btn" data-mode="lightning">3. Молния (04–13) и Петля</button>
+      <button class="tab-btn" data-mode="prompt">4. Сборка AI-Промпта</button>
+    </div>
+  </header>
+
+  <div class="grid-layout">
+    <!-- Left Column: Visual Wheel / Eye -->
+    <div class="card wheel-wrapper">
+      <div class="card-title">
+        <span>Топологический контур (24 рельса)</span>
+        <span id="contourBadge" class="badge accent">Контур I: Анализ</span>
+      </div>
+      <svg id="okoWheel" viewBox="0 0 420 420"></svg>
+      <div class="legend">
+        <span><i class="dot" style="background: var(--accent);"></i> Активный шаг</span>
+        <span><i class="dot" style="background: var(--gold);"></i> Зеркало (+12)</span>
+        <span><i class="dot" style="background: var(--purple);"></i> Молния (04–13)</span>
+        <span><i class="dot" style="background: var(--rose);"></i> Зрачок (петля 06–11)</span>
+      </div>
+    </div>
+
+    <!-- Right Column: Inspector & Modes -->
+    <div class="card">
+      <div class="trit-hero">
+        <div class="trit-meta" id="tritMeta"></div>
+        <div class="trit-formula" id="tritFormula"></div>
+        <div style="font-size: 0.88rem; color: var(--muted);" id="tritDesc"></div>
+        <div class="nav-controls">
+          <button class="btn" id="prevBtn">← Шаг назад</button>
+          <button class="btn primary" id="nextBtn">Следующий рельс →</button>
+          <button class="btn" id="jumpMirrorBtn">Перескочить на +12 (Зеркало)</button>
+          <button class="btn" id="randomBtn">Случайный трит</button>
+        </div>
+      </div>
+
+      <!-- MODE 1: NAVIGATOR -->
+      <div id="mode-navigator" class="mode-panel active">
+        <div class="info-block">
+          <h4>1. Точка фиксации (Диагноз текущего трита)</h4>
+          <p id="navDiagnosis"></p>
+        </div>
+        <div class="info-block gold">
+          <h4>2. Зеркальная грань (Шаг +12 по кругу Кристалла)</h4>
+          <p id="navMirror"></p>
+        </div>
+        <div class="info-block emerald">
+          <h4>3. Маршрут выхода по рельсам нейротропы (3 шага вперёд)</h4>
+          <ul class="step-list" id="navRoute"></ul>
+        </div>
+        <div class="info-block purple">
+          <h4>4. Вопрос-камертон для самонаблюдения</h4>
+          <p id="navQuestion" style="font-weight: 600;"></p>
+        </div>
+      </div>
+
+      <!-- MODE 2: RABBIT -->
+      <div id="mode-rabbit" class="mode-panel">
+        <div class="info-block rose">
+          <h4>Шаг 1. Диагноз петли (07–10: где бегает ум)</h4>
+          <p id="rabbitLoop"></p>
+        </div>
+        <div class="info-block purple">
+          <h4>Шаг 2. Зеркальный переворот (Ось 06↔18 и Молния)</h4>
+          <p id="rabbitFlip"></p>
+        </div>
+        <div class="info-block gold">
+          <h4>Шаг 3. Игра Мер (24.12 — смена единицы измерения задачи)</h4>
+          <p id="rabbitMeasures"></p>
+        </div>
+        <div class="info-block emerald">
+          <h4>Шаг 4. Точка входа (04.16 — микродействие на 5 минут)</h4>
+          <p id="rabbitAction"></p>
+        </div>
+      </div>
+
+      <!-- MODE 3: LIGHTNING & PUPIL -->
+      <div id="mode-lightning" class="mode-panel">
+        <div class="info-block purple">
+          <h4>Зеркальная симметрия «Молния» (строки 04–13)</h4>
+          <p id="lightningInfo"></p>
+        </div>
+        <div class="info-block rose">
+          <h4>Фокусирующий «Зрачок» (внутренняя петля 06–11 вокруг Восприятия)</h4>
+          <p id="pupilInfo"></p>
+        </div>
+        <div class="info-block">
+          <h4>Однокоренные связи активного субъекта по всей матрице</h4>
+          <ul class="step-list" id="rootLinks"></ul>
+        </div>
+      </div>
+
+      <!-- MODE 4: PROMPT GENERATOR -->
+      <div id="mode-prompt" class="mode-panel">
+        <div class="info-block">
+          <h4>Готовый фрагмент системного промпта для LLM из текущей точки входа</h4>
+          <p style="font-size: 0.85rem; color: var(--muted);">Скопируйте этот блок и вставьте в ChatGPT, Claude или DeepSeek, чтобы запустить рассуждение нейросети ровно с выбранного узла матрицы.</p>
+          <div class="prompt-box" id="generatedPrompt"></div>
+          <button class="btn primary" style="margin-top: 10px;" id="copyPromptBtn">Скопировать промпт</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Full 24-row Interactive Table -->
+  <div class="card matrix-section">
+    <div class="card-title">
+      <span>Полная матрица состояний (кликните на любую строку для перехода)</span>
+      <span id="rootHighlightNote" style="font-size: 0.8rem; color: var(--emerald);">Подсвечены однокоренные узлы</span>
+    </div>
+    <div class="matrix-grid" id="matrixGrid"></div>
+  </div>
+</div>
+
+<script>
+const MATRIX = [
+  {
+    code: "01.13", p1: "Мера", p2: "Символ", p3: "Впечатления", root: "мера",
+    contour: "Контур I: Анализ (Базовые формы)",
+    role: "Точка отсчёта и калибровка масштаба восприятия. Шов замыкания цикла (24 → 01).",
+    question: "Какой линейкой или критерием я прямо сейчас измеряю происходящее — и не устарела ли эта мерка?",
+    rabbitFlip: "Перестань оценивать результат по старой шкале успеха/провала. Сделай саму неопределённость символом нового опыта.",
+    rabbitMeasure: "Смени Меру количества на Меру точности: вместо 10 привычных действий выбери 1 эталонное."
+  },
+  {
+    code: "02.14", p1: "Впечатление", p2: "Творчество", p3: "Знания", root: "впечатление",
+    contour: "Контур I: Анализ (Базовые формы)",
+    role: "Первичная сборка сырого отпечатка реальности в осмысленное знание.",
+    question: "Я сейчас собираю реальные факты или дорисовываю картину привычными шаблонами?",
+    rabbitFlip: "Не ищи готовое знание в учебниках — создай гипотезу прямо из свежего, непривычного впечатления.",
+    rabbitMeasure: "Измеряй прогресс не объёмом прочитанного, а количеством новых гипотез, рождённых из прямого наблюдения."
+  },
+  {
+    code: "03.15", p1: "Знание", p2: "Искусство", p3: "Внимания", root: "знание",
+    contour: "Контур I: Анализ (Базовые формы)",
+    role: "Превращение накопленной информации в управляемый луч внимания.",
+    question: "Мои знания сейчас помогают мне видеть главное или создают информационный шум?",
+    rabbitFlip: "Отложи всё, что ты «знаешь» об этой задаче, и посмотри на неё глазами новичка, который видит объект впервые.",
+    rabbitMeasure: "Критерий — не эрудиция, а способность удерживать фокус на одном узле без отвлечений 15 минут."
+  },
+  {
+    code: "04.16", p1: "Внимание", p2: "Дух", p3: "Различения", root: "внимание",
+    contour: "Контур I: Анализ (Несущий мост)",
+    role: "Несущий мост графа (удаление обрушает 45.5% связности). Отделение сути от фона.",
+    question: "Что именно я сейчас смешиваю в одну кучу, хотя это два совершенно разных процесса?",
+    rabbitFlip: "Вместо попытки удержать всё под контролем проведи жёсткую границу: отдели то, на что ты влияешь, от фонового шума.",
+    rabbitMeasure: "Мера — отсечение лишнего: убери 80% второстепенных деталей, оставив только главный конфликт."
+  },
+  {
+    code: "05.17", p1: "Различение", p2: "Душа", p3: "Осознания", root: "различение",
+    contour: "Контур I: Анализ (Вход к оси O+)",
+    role: "Перевод сухого логического анализа в живое внутреннее проживание.",
+    question: "Что я чувствую по поводу выявленной разницы, когда убираю внешние оценки?",
+    rabbitFlip: "Хватит анализировать ситуацию как сторонний аудитор — признай свой личный, живой интерес в этой задаче.",
+    rabbitMeasure: "Измеряй решение не формальной выгодой, а внутренним откликом: даёт оно энергию или забирает."
+  },
+  {
+    code: "06.18", p1: "Осознание", p2: "Разум", p3: "Восприятия", root: "осознание_O+",
+    contour: "ПОЛЮС O+ (Внешний анализ / Вход в Зрачок)",
+    role: "Асимметричный полюс O+: фиксация потока входящих сигналов. Начало петли 06–11.",
+    question: "Что прямо сейчас происходит в поле моего восприятия, если убрать интерпретации ума?",
+    rabbitFlip: "Переверни ось 06 ↔ 18: перестань сканировать внешний мир в поисках ответов и посмотри из точки наблюдателя.",
+    rabbitMeasure: "Мера — чистота сигнала: зафиксируй 3 объективных факта без единого оценочного прилагательного."
+  },
+  {
+    code: "07.19", p1: "Восприятие", p2: "Ум", p3: "Ощущения", root: "восприятие",
+    contour: "Зрачок (Внутренняя петля 06–11)",
+    role: "Опорный узел-пятиугольник (5 входов). Перевод восприятия в телесный и фактологический отклик.",
+    question: "Как мой ум прямо сейчас объясняет то, что я ощущаю как дискомфорт или тупик?",
+    rabbitFlip: "Ум пытается рационализировать проблему. Вернись в базовое ощущение: где именно в системе возникает трение?",
+    rabbitMeasure: "Смени скорость рассуждений на точность фиксации: заметь первый момент, когда возникает напряжение."
+  },
+  {
+    code: "08.20", p1: "Ощущение", p2: "Чувство", p3: "Возбуждения", root: "ощущение",
+    contour: "Зрачок (Внутренняя петля 06–11)",
+    role: "Энергетический триггер: превращение сигнала в импульс к действию или тревогу.",
+    question: "Какой именно триггер запускает во мне резкий скачок напряжения или суеты?",
+    rabbitFlip: "Не гаси возбуждение и не убегай от него — используй этот энергетический импульс как топливо для нестандартного хода.",
+    rabbitMeasure: "Измеряй не спокойствие, а направление импульса: куда уходит энергия — в панику или в рывок?"
+  },
+  {
+    code: "09.21", p1: "Возбуждение", p2: "Эмоция", p3: "Восприятия", root: "возбуждение",
+    contour: "Зрачок (Внутренняя петля 06–11)",
+    role: "Эмоциональная окраска сигнала и возврат в узел Восприятия.",
+    question: "Какая эмоция сейчас искажает моё восприятие и заставляет видеть угрозу там, где её нет?",
+    rabbitFlip: "Сделай эмоцию индикатором, а не рулём: поблагодари её за сигнал о важности и верни управление вниманию.",
+    rabbitMeasure: "Мера — дистанция: назови эмоцию вслух, чтобы отделить себя от неё."
+  },
+  {
+    code: "10.22", p1: "Восприятие", p2: "Ощущение", p3: "Ума", root: "восприятие",
+    contour: "Зрачок (Внутренняя петля 06–11)",
+    role: "Зеркальная инверсия шага 07.19: проверка ментальных конструкций на реальность.",
+    question: "Не подменяю ли я реальное положение дел красивой логической конструкцией в голове?",
+    rabbitFlip: "Твой ум построил слишком гладкую теорию. Найди один факт, который полностью ломает эту схему.",
+    rabbitMeasure: "Проверяй любую идею на ощупь: как она выглядит в реальном действии за 5 минут, а не на бумаге."
+  },
+  {
+    code: "11.23", p1: "Ум", p2: "Восприятие", p3: "Разума", root: "ум",
+    contour: "Зрачок (Выход из петли 06–11)",
+    role: "Турникет петли: если контекста мало — возврат на шаг 07, если достаточно — выход в Разум.",
+    question: "Достаточно ли у меня данных для вывода, или я снова хожу по кругу одних и тех же мыслей?",
+    rabbitFlip: "Хватит крутить мысли в петле 06–11. Прими решение на основе того, что уже есть, и выходи на шаг 12.",
+    rabbitMeasure: "Лимит петли — 2 итерации: запрети себе обдумывать один и тот же аргумент третий раз."
+  },
+  {
+    code: "12.24", p1: "Разум", p2: "Осознание", p3: "Души", root: "разум",
+    contour: "Контур I: Завершение анализа",
+    role: "Итоговая сборка анализа и подготовка к переходу в контур синтеза.",
+    question: "В чём главный сухой остаток всего моего анализа, если сжать его до одного предложения?",
+    rabbitFlip: "Соедини холодный расчёт Разума с глубинным смыслом: ради чего вообще нужно решать эту задачу?",
+    rabbitMeasure: "Мера — ясность формулировки: если вывод нельзя объяснить за 15 секунд, анализ не завершён."
+  },
+  {
+    code: "13.01", p1: "Душа", p2: "Различение", p3: "Духа", root: "душа",
+    contour: "Контур II: Синтез (Старт сборки)",
+    role: "Зеркальная инверсия шага 04.16. Переход от накопления опыта к волевому выбору направления.",
+    question: "Какой выбор здесь является по-настоящему моим, а не навязанным ожиданиями извне?",
+    rabbitFlip: "Перестань подстраиваться под внешние правила игры — задай собственный вектор изнутри.",
+    rabbitMeasure: "Критерий — субъектность: ты автор этого решения или просто исполнитель чужого сценария?"
+  },
+  {
+    code: "14.02", p1: "Дух", p2: "Отождествление", p3: "Абсолюта", root: "дух",
+    contour: "Контур II: Синтез (Макроуровень)",
+    role: "Выход на предельный масштаб задачи и связывание локальной цели с целым.",
+    question: "Как изменится моё решение, если посмотреть на него с горизонтом в 5 лет, а не 5 дней?",
+    rabbitFlip: "Отождествись не с проблемой, а с тем, кто способен создать систему, где эта проблема невозможна.",
+    rabbitMeasure: "Смени масштаб времени с тактического тушения пожаров на стратегическую архитектуру."
+  },
+  {
+    code: "15.03", p1: "Абсолют", p2: "Форма", p3: "Просветления", root: "абсолют",
+    contour: "Контур II: Синтез (Макроуровень)",
+    role: "Кристаллизация ключевого инсайта и архитектурного принципа решения.",
+    question: "Какая одна простая идея способна развязать весь этот узел противоречий разом?",
+    rabbitFlip: "Не усложняй конструкцию новыми костылями — найди минималистичный принцип, который делает всё остальное лишним.",
+    rabbitMeasure: "Мера — элегантность: лучшее решение всегда короче и проще самой проблемы."
+  },
+  {
+    code: "16.04", p1: "Просветление", p2: "Образ", p3: "Бодрствования", root: "просветление",
+    contour: "Контур II: Синтез (Макроуровень)",
+    role: "Перевод озарения в ясный, рабочий образ и трезвую готовность к действию.",
+    question: "Как выглядит моя идея в виде конкретного, осязаемого образа без туманных абстракций?",
+    rabbitFlip: "Инсайт ничего не стоит, пока он не переведён в режим трезвого бодрствования и ясного плана.",
+    rabbitMeasure: "Критерий — конкретика: нарисуй схему или опиши конечный результат в трёх глаголах."
+  },
+  {
+    code: "17.05", p1: "Бодрствование", p2: "Сущность", p3: "Сознания", root: "бодрствование",
+    contour: "Контур II: Синтез (Подход к оси O-)",
+    role: "Выделение минимально жизнеспособного ядра решения перед фазовым скачком.",
+    question: "Что в моём плане является несущей конструкцией, без которой всё рухнет?",
+    rabbitFlip: "Отбрось декорации и второстепенные функции — собери только голое, работающее ядро.",
+    rabbitMeasure: "Мера — минимальная достаточность (MVP): что можно запустить уже сегодня?"
+  },
+  {
+    code: "18.06", p1: "Сознание", p2: "Внимание", p3: "Сущности", root: "сознание_O-",
+    contour: "ПОЛЮС O- (Внутренний синтез / Метапозиция)",
+    role: "Асимметричный полюс O-: сборка целостного решения из метапозиции чистого присутствия.",
+    question: "Что я вижу в самой сути задачи, когда полностью останавливаю внутренний диалог?",
+    rabbitFlip: "Переворот оси 18 ↔ 06: не собирай пазл из кусочков, а разверни целое решение из точки ясного понимания.",
+    rabbitMeasure: "Мера — концентрация: направь 100% внимания в одну точку сборки."
+  },
+  {
+    code: "19.07", p1: "Сущность", p2: "Бытие", p3: "Формы", root: "сущность",
+    contour: "Контур II: Синтез (Воплощение)",
+    role: "Обретение идеей плотной, жизнеспособной формы в реальном мире.",
+    question: "Какую конкретную форму (документ, продукт, разговор, правило) должна принять моя идея?",
+    rabbitFlip: "Сущность без формы остаётся фантазией. Придай ей чёткие границы и правила работы.",
+    rabbitMeasure: "Критерий — осязаемость: можно ли это показать другому человеку и получить обратную связь?"
+  },
+  {
+    code: "20.08", p1: "Форма", p2: "Сосредоточие", p3: "Влияния", root: "форма",
+    contour: "Контур II: Синтез (Точка рычага)",
+    role: "Определение критического узла приложения усилий (точки максимального рычага).",
+    question: "Где находится тот самый рычаг, нажатие на который сдвинет всю систему с мёртвой точки?",
+    rabbitFlip: "Форма — не мёртвый памятник, а фокус влияния. Не дави на всю стену сразу, бей в одну точку опоры.",
+    rabbitMeasure: "Мера — плотность воздействия: одно точечное действие вместо десяти распылённых."
+  },
+  {
+    code: "21.09", p1: "Влияние", p2: "Суть", p3: "Бытия", root: "влияние",
+    contour: "Контур II: Синтез (Воплощение)",
+    role: "Развёртывание действия в реальности и наблюдение за системным откликом.",
+    question: "Как моё действие меняет саму ткань ситуации, а не только её поверхностные симптомы?",
+    rabbitFlip: "Перестань бороться со следствиями — измени правило, по которому система воспроизводит саму себя.",
+    rabbitMeasure: "Измеряй глубину сдвига: изменилось ли поведение системы без твоего ручного контроля?"
+  },
+  {
+    code: "22.10", p1: "Бытие", p2: "Мера", p3: "Времени", root: "бытие",
+    contour: "Контур II: Синтез (Калибровка)",
+    role: "Проверка устойчивости созданного решения во времени и заданных метриках.",
+    question: "Выдержит ли это решение проверку временем, или оно рассыплется через неделю?",
+    rabbitFlip: "Сделай время своим союзником: задай чёткий контрольный срок, когда система должна показать результат.",
+    rabbitMeasure: "Мера — устойчивость на дистанции: как система работает без ручного подталкивания?"
+  },
+  {
+    code: "23.11", p1: "Время", p2: "Влияние", p3: "Возможного", root: "время",
+    contour: "Контур II: Синтез (Буфер шва)",
+    role: "Стресс-тест на краевых случаях и открытие пространства новых возможностей.",
+    question: "Какие новые возможности открываются, если допустить самый неожиданный сценарий?",
+    rabbitFlip: "Не бойся краевых случаев — проведи стресс-тест и посмотри, где скрыт главный потенциал роста.",
+    rabbitMeasure: "Критерий — гибкость: сколько новых вариантов хода порождает это решение?"
+  },
+  {
+    code: "24.12", p1: "Возможное", p2: "Игра", p3: "Мер", root: "возможное",
+    contour: "ШОВ ЦИКЛА (24 → 01: Перебор критериев)",
+    role: "Финальная проверка гипотезы по множеству критериев и переход на новый виток с новой Мерой.",
+    question: "Какую новую, более точную Меру я забираю из этой игры вариантов в следующий цикл?",
+    rabbitFlip: "Если старая игра зашла в тупик, не пытайся выиграть по её правилам — смени саму Меру подсчёта очков.",
+    rabbitMeasure: "Три хода Игры Мер: 1) смени единицу цены; 2) смени критерий качества; 3) смени горизонт времени."
+  }
+];
+
+let currentIndex = 0;
+let activeMode = "navigator";
+
+const svg = document.getElementById("okoWheel");
+const matrixGrid = document.getElementById("matrixGrid");
+
+function getMirrorIndex(idx) {
+  return (idx + 12) % 24;
+}
+
+function getLightningPairIndex(idx) {
+  // Rows 04..13 correspond to indices 3..12. Pair is 15 - idx
+  if (idx >= 3 && idx <= 12) {
+    return 15 - idx;
+  }
+  return null;
+}
+
+function renderWheel() {
+  const cx = 210, cy = 210;
+  const rOuter = 172;
+  const rInner = 78; // Pupil loop 06-11
+  const mirrorIdx = getMirrorIndex(currentIndex);
+  const lightningIdx = getLightningPairIndex(currentIndex);
+
+  let html = `
+    <!-- Outer circle -->
+    <circle cx="${cx}" cy="${cy}" r="${rOuter}" fill="none" stroke="#243044" stroke-width="1.5" stroke-dasharray="4 4"/>
+    <!-- Inner pupil ring (06-11) -->
+    <circle cx="${cx}" cy="${cy}" r="${rInner}" fill="rgba(244, 63, 94, 0.05)" stroke="rgba(244, 63, 94, 0.35)" stroke-width="1.5"/>
+    <text x="${cx}" y="${cy - 6}" text-anchor="middle" fill="#fda4af" font-size="10" font-weight="700">ЗРАЧОК</text>
+    <text x="${cx}" y="${cy + 8}" text-anchor="middle" fill="#8b949e" font-size="9">Петля 06–11</text>
+  `;
+
+  // Compute node coordinates
+  const coords = MATRIX.map((item, i) => {
+    const angle = (i * 15 - 90) * (Math.PI / 180);
+    // Pull nodes 06..11 (indices 5..10) slightly inward to form the "pupil" focus arc
+    const isPupil = (i >= 5 && i <= 10);
+    const r = isPupil ? rOuter - 24 : rOuter;
+    return {
+      x: cx + r * Math.cos(angle),
+      y: cy + r * Math.sin(angle),
+      isPupil
+    };
+  });
+
+  // Draw rails (23 rails + 1 seam)
+  for (let i = 0; i < 24; i++) {
+    const next = (i + 1) % 24;
+    const isSeam = (i === 23);
+    html += `<line x1="${coords[i].x}" y1="${coords[i].y}" x2="${coords[next].x}" y2="${coords[next].y}"
+      stroke="${isSeam ? '#f59e0b' : '#2d3a52'}" stroke-width="${isSeam ? '2.5' : '1.5'}"
+      ${isSeam ? 'stroke-dasharray="3 3"' : ''}/>`;
+  }
+
+  // Draw Mirror Axis (+12)
+  html += `<line x1="${coords[currentIndex].x}" y1="${coords[currentIndex].y}"
+    x2="${coords[mirrorIdx].x}" y2="${coords[mirrorIdx].y}"
+    stroke="#f59e0b" stroke-width="1.5" stroke-dasharray="5 4" opacity="0.85"/>`;
+
+  // Draw Lightning connection if active
+  if (lightningIdx !== null) {
+    html += `<line x1="${coords[currentIndex].x}" y1="${coords[currentIndex].y}"
+      x2="${coords[lightningIdx].x}" y2="${coords[lightningIdx].y}"
+      stroke="#a855f7" stroke-width="2" opacity="0.9"/>`;
+  }
+
+  // Draw Nodes
+  MATRIX.forEach((item, i) => {
+    const c = coords[i];
+    const isSelected = (i === currentIndex);
+    const isMirror = (i === mirrorIdx);
+    const isLightning = (i === lightningIdx);
+    const isAxis = (i === 5 || i === 17); // 06 and 18
+
+    let fill = "#161e2e";
+    let stroke = "#475569";
+    let radius = 12;
+
+    if (c.isPupil) {
+      stroke = "#f43f5e";
+    }
+    if (isAxis) {
+      stroke = "#38bdf8";
+      strokeWidth = 2;
+    }
+    if (isLightning) {
+      fill = "#3b1d5e";
+      stroke = "#a855f7";
+      radius = 13;
+    }
+    if (isMirror) {
+      fill = "#452c08";
+      stroke = "#f59e0b";
+      radius = 14;
+    }
+    if (isSelected) {
+      fill = "#38bdf8";
+      stroke = "#ffffff";
+      radius = 16;
+    }
+
+    const num = String(i + 1).padStart(2, "0");
+    html += `
+      <g style="cursor: pointer;" onclick="selectStep(${i})">
+        <circle cx="${c.x}" cy="${c.y}" r="${radius}" fill="${fill}" stroke="${stroke}" stroke-width="2"/>
+        <text x="${c.x}" y="${c.y + 3.5}" text-anchor="middle"
+          fill="${isSelected ? '#06101c' : '#e6edf3'}" font-size="9.5" font-weight="700">${num}</text>
+      </g>
+    `;
+  });
+
+  svg.innerHTML = html;
+}
+
+function renderInspector() {
+  const item = MATRIX[currentIndex];
+  const mirrorIdx = getMirrorIndex(currentIndex);
+  const mirrorItem = MATRIX[mirrorIdx];
+  const lightningIdx = getLightningPairIndex(currentIndex);
+
+  document.getElementById("contourBadge").textContent = item.contour;
+
+  // Meta badges
+  let metaHtml = `<span class="badge accent">Шаг ${item.code}</span>`;
+  metaHtml += `<span class="badge">Корень: ${item.root}</span>`;
+  if (currentIndex === 5) metaHtml += `<span class="badge accent">ПОЛЮС O+ (Внешний анализ)</span>`;
+  if (currentIndex === 17) metaHtml += `<span class="badge purple">ПОЛЮС O- (Внутренний синтез)</span>`;
+  if (currentIndex >= 5 && currentIndex <= 10) metaHtml += `<span class="badge rose">Внутри Зрачка (Петля 06–11)</span>`;
+  if (currentIndex === 23) metaHtml += `<span class="badge gold">Шов цикла (24 → 01)</span>`;
+  document.getElementById("tritMeta").innerHTML = metaHtml;
+
+  // Formula
+  document.getElementById("tritFormula").innerHTML =
+    `<span class="pos1">${item.p1}</span> — <span class="pos2">${item.p2}</span> <span class="pos3">${item.p3}</span>`;
+  document.getElementById("tritDesc").textContent = item.role;
+
+  // Mode 1: Navigator
+  document.getElementById("navDiagnosis").innerHTML =
+    `Внимание зафиксировано в узле <strong>${item.code} (${item.p1} — ${item.p2} ${item.p3})</strong>. ${item.role}`;
+  document.getElementById("navMirror").innerHTML =
+    `Диаметральный полюс (+12): <strong>${mirrorItem.code} (${mirrorItem.p1} — ${mirrorItem.p2} ${mirrorItem.p3})</strong>.<br>
+    <span style="color: var(--muted); font-size: 0.88rem;">Смена оптики: ${mirrorItem.role}</span>`;
+
+  let routeHtml = "";
+  for (let step = 1; step <= 3; step++) {
+    const rIdx = (currentIndex + step) % 24;
+    const rItem = MATRIX[rIdx];
+    routeHtml += `<li onclick="selectStep(${rIdx})">
+      <strong>Шаг +${step} [${rItem.code}]:</strong> ${rItem.p1} — <em>${rItem.p2}</em> ${rItem.p3}
+      <div style="font-size: 0.82rem; color: var(--muted);">${rItem.role}</div>
+    </li>`;
+  }
+  document.getElementById("navRoute").innerHTML = routeHtml;
+  document.getElementById("navQuestion").textContent = `«${item.question}»`;
+
+  // Mode 2: Rabbit
+  document.getElementById("rabbitLoop").innerHTML =
+    `Сейчас вы находитесь в точке <strong>${item.code} (${item.p1})</strong>. Если ум застревает здесь и начинает ходить по кругу (петля 07–10), он пытается решить задачу тем же способом, который её породил.`;
+  document.getElementById("rabbitFlip").textContent = item.rabbitFlip;
+  document.getElementById("rabbitMeasures").textContent = item.rabbitMeasure;
+  document.getElementById("rabbitAction").innerHTML =
+    `Перейдите в узел различения <strong>04.16 (Внимание — Дух Различения)</strong>: выпишите на лист 1 главный факт по текущей ситуации и отсеките всё, что является домыслом (время: 5 минут).`;
+
+  // Mode 3: Lightning & Pupil
+  if (lightningIdx !== null) {
+    const lItem = MATRIX[lightningIdx];
+    document.getElementById("lightningInfo").innerHTML =
+      `Текущая строка <strong>${item.code}</strong> входит в зону зеркальной «Молнии» (04–13) и образует перекрёстную пару со строкой <strong>${lItem.code} (${lItem.p1} — ${lItem.p2} ${lItem.p3})</strong>: их центральный и правый слоты зеркально меняются местами.`;
+  } else {
+    document.getElementById("lightningInfo").innerHTML =
+      `Текущая строка <strong>${item.code}</strong> находится вне сегмента «Молнии» (строки 04–13). Кликните на любую строку от 04 до 13, чтобы увидеть перекрёстную инверсию слотов.`;
+  }
+
+  document.getElementById("pupilInfo").innerHTML =
+    `Узел <strong>Восприятие</strong> (пятиугольник, 5 входов) удерживает внутренний контур <strong>06–11</strong> («Зрачок»). Если на шаге 11.23 контекста недостаточно, автомат возвращает внимание на шаг 07.19 (не более 2 итераций) для дофокусировки перед выходом в синтез.`;
+
+  // Same-root occurrences
+  const sameRoots = MATRIX.map((m, idx) => ({ m, idx })).filter(x => x.m.root === item.root);
+  let rootHtml = "";
+  sameRoots.forEach(x => {
+    rootHtml += `<li onclick="selectStep(${x.idx})">
+      <strong>[${x.m.code}]</strong> ${x.m.p1} — <em>${x.m.p2}</em> ${x.m.p3}
+    </li>`;
+  });
+  document.getElementById("rootLinks").innerHTML = rootHtml;
+
+  // Mode 4: Prompt Generator
+  const promptText = `Ты — когнитивный процессор «ОКО-Агент». Начни разбор моей задачи строго с узла [${item.code}: ${item.p1} — ${item.p2} ${item.p3}].
+1. Диагноз в точке [${item.code}]: зафиксируй текущее состояние по формуле [${item.p1} → ${item.p3}].
+2. Зеркальный переворот (+12) через узел [${mirrorItem.code}: ${mirrorItem.p1} — ${mirrorItem.p2} ${mirrorItem.p3}]: выверни исходную предпосылку наизнанку.
+3. Проведи решение последовательно по 3 следующим рельсам нейротропы:
+   - ${MATRIX[(currentIndex+1)%24].code}: ${MATRIX[(currentIndex+1)%24].p1} — ${MATRIX[(currentIndex+1)%24].p2} ${MATRIX[(currentIndex+1)%24].p3}
+   - ${MATRIX[(currentIndex+2)%24].code}: ${MATRIX[(currentIndex+2)%24].p1} — ${MATRIX[(currentIndex+2)%24].p2} ${MATRIX[(currentIndex+2)%24].p3}
+   - ${MATRIX[(currentIndex+3)%24].code}: ${MATRIX[(currentIndex+3)%24].p1} — ${MATRIX[(currentIndex+3)%24].p2} ${MATRIX[(currentIndex+3)%24].p3}
+4. Заверши ответом на вопрос-камертон: «${item.question}» и дай одно конкретное микродействие на 5 минут.`;
+  document.getElementById("generatedPrompt").textContent = promptText;
+}
+
+function renderMatrixGrid() {
+  const item = MATRIX[currentIndex];
+  const mirrorIdx = getMirrorIndex(currentIndex);
+  const lightningIdx = getLightningPairIndex(currentIndex);
+
+  let html = "";
+  MATRIX.forEach((row, idx) => {
+    let cls = "matrix-row";
+    if (idx === currentIndex) cls += " selected";
+    else if (idx === mirrorIdx) cls += " mirror";
+    else if (idx === lightningIdx) cls += " lightning-pair";
+
+    if (row.root === item.root && idx !== currentIndex) {
+      cls += " same-root";
+    }
+
+    html += `<div class="${cls}" onclick="selectStep(${idx})">
+      <div><span class="row-code">${row.code}</span>${row.p1} — <em>${row.p2}</em> ${row.p3}</div>
+      <span style="font-size: 0.75rem; color: var(--muted);">${idx === mirrorIdx ? '+12' : ''}</span>
+    </div>`;
+  });
+  matrixGrid.innerHTML = html;
+}
+
+function selectStep(idx) {
+  currentIndex = (idx + 24) % 24;
+  renderWheel();
+  renderInspector();
+  renderMatrixGrid();
+}
+
+// Event Listeners
+document.getElementById("prevBtn").addEventListener("click", () => selectStep(currentIndex - 1));
+document.getElementById("nextBtn").addEventListener("click", () => selectStep(currentIndex + 1));
+document.getElementById("jumpMirrorBtn").addEventListener("click", () => selectStep(getMirrorIndex(currentIndex)));
+document.getElementById("randomBtn").addEventListener("click", () => selectStep(Math.floor(Math.random() * 24)));
+
+document.querySelectorAll(".tab-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+    document.querySelectorAll(".mode-panel").forEach(p => p.classList.remove("active"));
+    btn.classList.add("active");
+    activeMode = btn.dataset.mode;
+    document.getElementById("mode-" + activeMode).classList.add("active");
+  });
+});
+
+document.getElementById("copyPromptBtn").addEventListener("click", () => {
+  const text = document.getElementById("generatedPrompt").textContent;
+  navigator.clipboard.writeText(text).then(() => {
+    const btn = document.getElementById("copyPromptBtn");
+    btn.textContent = "Скопировано!";
+    setTimeout(() => { btn.textContent = "Скопировать промпт"; }, 1800);
+  });
+});
+
+// Init
+selectStep(0);
+</script>
+</body>
+</html>
