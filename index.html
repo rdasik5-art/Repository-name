@@ -354,10 +354,25 @@
     margin-top: 8px;
   }
 </style>
+  .hub-box { background: #131822; border: 1px solid #283247; border-left: 4px solid #38bdf8; border-radius: 12px; padding: 20px; margin-bottom: 20px; }
+  .hub-box h1 { font-size: 1.5rem; color: #fff; margin-bottom: 8px; }
+  .hub-box p { color: #cbd5e1; font-size: 0.95rem; margin-bottom: 0; }
+  .shelf-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; margin-top: 14px; }
+  .shelf-item { background: #1a2130; border: 1px solid #283247; border-radius: 10px; padding: 15px; }
+  .shelf-item h3 { color: #fff; font-size: 1rem; margin-bottom: 6px; }
+  .shelf-item p { color: #8b949e; font-size: 0.86rem; margin-bottom: 12px; }
+  .link-row { display: flex; flex-wrap: wrap; gap: 8px; }
+  .btn { text-decoration: none; display: inline-flex; align-items: center; }
+
 </head>
 <body>
 
 <div class="container">
+  <section class="hub-box">
+    <h1>ОРИЕНТИРОВОЧНЫЙ КРИСТАЛЛ ОПЕРАТОРА (ОКО 24×3)</h1>
+    <p>Единая точка сборки проекта. Замкнутая матрица из 72 позиций для настройки внимания, которая одинаково строго работает и как карта самонаблюдения, и как математический граф, и как система промптов для нейросетей.</p>
+  </section>
+
   <header>
     <div>
       <h1>ОРИЕНТИРОВОЧНЫЙ КРИСТАЛЛ ОПЕРАТОРА (ОКО 24×3)</h1>
@@ -477,6 +492,32 @@
     </div>
     <div class="matrix-grid" id="matrixGrid"></div>
   </div>
+  <section class="card" style="margin-top: 20px;">
+    <div class="card-title"><span>Книга, исходники и открытый архив проекта</span></div>
+    <div class="shelf-grid">
+      <div class="shelf-item">
+        <h3>Книга «Ориентировочный Кристалл Оператора»</h3>
+        <p>Полное издание с историей появления матрицы, телесной картой присутствия и математическим разбором (ISBN 978-5-0072-1550-3).</p>
+        <div class="link-row">
+          <a class="btn primary" href="https://ridero.ru" target="_blank">Открыть на Ридеро</a>
+        </div>
+      </div>
+      <div class="shelf-item">
+        <h3>Открытый архив проекта (7 файлов)</h3>
+        <p>Бесплатный доступ ко всем материалам: PDF-книга, паспорт сборки, Python-скрипт проверки графа, полевой тренажёр и 11 AI-промптов.</p>
+        <div class="link-row">
+          <a class="btn" href="https://yandex.ru" target="_blank">Яндекс.Диск</a>
+          <a class="btn" href="https://google.com" target="_blank">Google Drive</a>
+          <a class="btn" href="https://mail.ru" target="_blank">Облако Mail.ru</a>
+        </div>
+      </div>
+    </div>
+    <div style="margin-top: 16px; padding-top: 12px; border-top: 1px solid #283247; font-size: 0.85rem; color: #8b949e; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px;">
+      <span>Автор: Андрей L Лекс</span>
+      <span>Связь: <a href="mailto:oouolxlouoo@gmail.com" style="color: #38bdf8;">oouolxlouoo@gmail.com</a></span>
+    </div>
+  </section>
+
 </div>
 
 <script>
