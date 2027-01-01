@@ -15,8 +15,7 @@
 * Теоретическая база в PDF (книга, паспорт сборки, полевой тренажёр).
 
 ### Быстрый старт (Верификация графа)
-```bash
 git clone https://github.com
 cd OKO-Crystal/123
 python 05_verify_oko.py
-```
+
